@@ -89,7 +89,57 @@ https://github.com/huiyuanai709/VideoFunnel-releases
 -C, --config       配置文件路径
     --install-autostart / --uninstall-autostart
     --self-update / --no-update-check / --version
+    --mcp          用标准输入/输出提供 MCP（不启动网页）
 ```
+
+### 让 AI 操作影院（MCP）
+
+已登录的 `vf` 在网页同一端口提供 MCP。工具走影院现有的列目录、重命名和转存。只有下面四个工具。安装包里没有单独的说明文件：skill 嵌在 `vf` / `vf.exe` 里，启动影院后用浏览器或 HTTP 读取。
+
+要让 agent 列影院目录、重命名云端文件夹、解析分享或转存，先把 skill 地址给它，再连接 MCP。skill 写明连接方式、每个工具的参数，以及先列目录再重命名、先解析再转存。
+
+1. 启动 `vf`（Windows 为 `vf.exe`）。端口用 `-P`，省略则是 8080。
+2. 在启动日志里找到 `Skill at` 这一行，用浏览器打开，或让 agent GET 这个地址：
+
+`http://127.0.0.1:<port>/skills/videofunnel-mcp/SKILL.md`
+
+`<port>` 就是 `-P` 的值。响应是 `text/plain; charset=utf-8`，页面上就是 skill 的 Markdown。
+
+| 工具 | 作用 |
+| --- | --- |
+| `library_list` | 列出影院目录（路径、能否重命名） |
+| `library_rename_folder` | 重命名云端文件夹。不能改 `个人云` / `家庭云` / `阿里云盘` / `夸克网盘` |
+| `share_preview` | 解析分享链接，得到现有名称和将要保存的位置 |
+| `share_save` | 转存。只在目标文件夹已经位于该网盘时用它；否则天翼进 `/个人云`（已打开的 `/家庭云` 仍进家庭云），夸克进 `/夸克网盘`。阿里云盘开放接口不能转存 |
+
+优先连接已经打开的影院（登录和目录索引都在这个进程里）。日志里的 `MCP at http://127.0.0.1:<port>/mcp` 就是端点。Cursor 的 `mcp.json`（端口改成该行；下面以默认 8080 为例）：
+
+```json
+{
+  "mcpServers": {
+    "videofunnel": {
+      "url": "http://127.0.0.1:8080/mcp"
+    }
+  }
+}
+```
+
+影院还没开、客户端又只支持 stdio 时，用命令启动。`--mcp` 不打开网页，会自己读 `videofunnel.json` 再登录一次，和已经打开的影院是两次登录。Windows 把 `command` 写成解压后 `vf.exe` 的完整路径。省略 `-C` 时使用上面「基本用法」里的默认配置路径。
+
+```json
+{
+  "mcpServers": {
+    "videofunnel": {
+      "command": "vf",
+      "args": ["--mcp", "-C", "/path/to/videofunnel.json"]
+    }
+  }
+}
+```
+
+Claude Desktop 的 `claude_desktop_config.json` 用同样的 `mcpServers` 片段。
+
+MCP 和影院网页共用监听地址，没有单独的登录。请不要把 `vf` 暴露到公网。HTTP 只接受 `POST /mcp`。`--mcp` 的日志在 stderr，协议消息一行一条写在 stdout。
 
 ## 构建说明
 
