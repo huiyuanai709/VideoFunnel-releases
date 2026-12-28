@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.27
+- 更新到 VideoFunnel v0.2.27：https://github.com/huiyuanai709/VideoFunnel-releases/releases/tag/v0.2.27
+
 ## 0.2.26
 - 更新到 VideoFunnel v0.2.26：https://github.com/huiyuanai709/VideoFunnel-releases/releases/tag/v0.2.26
 
