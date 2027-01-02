@@ -347,9 +347,71 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+
+  build-android:
+    name: Android ARM64 bionic + APK
+    needs: [resolve, test]
+    runs-on: ubuntu-latest
+    env:
+      STAMP_TAG: ${{ needs.resolve.outputs.tag }}
+      SOURCE_SHA: ${{ needs.resolve.outputs.source_sha }}
+    steps:
+      - name: Checkout private source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SOURCE_REPO }}
+          ref: ${{ needs.resolve.outputs.ref }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          path: src
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK, NDK, and host tools
+        working-directory: src
+        shell: bash
+        run: bash android/ci-setup.sh
+
+      - name: Publish bionic binary and APK
+        working-directory: src
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ver="${STAMP_TAG:-}"
+          ver="${ver#v}"
+          if [[ ! "$ver" =~ ^[0-9]+(\.[0-9]+)*([-+][0-9A-Za-z.-]+)?$ ]]; then
+            ver="0.0.0-dev+${SOURCE_SHA:0:8}"
+          fi
+          echo "Embedding version: $ver"
+          export VF_VERSION="$ver"
+          bash android/publish-bionic.sh
+          bash android/build-apk.sh
+          ls -lh dist/vf-linux-bionic-arm64.tar.gz dist/vf-android-arm64.apk
+
+      - name: Upload Android artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: aot-android-arm64
+          path: |
+            src/dist/vf-linux-bionic-arm64.tar.gz
+            src/dist/vf-android-arm64.apk
+          if-no-files-found: error
+          retention-days: 3
+
   release:
     name: GitHub Release
-    needs: [resolve, build-aot, build-aot-musl]
+    needs: [resolve, build-aot, build-aot-musl, build-android]
     runs-on: ubuntu-latest
     if: needs.resolve.outputs.create_release == 'true'
     steps:
@@ -390,11 +452,15 @@ jobs:
             echo "No AOT archives found under artifacts/" >&2
             exit 1
           fi
+          printf 'Release assets:\n'
+          printf '  %s\n' "${files[@]}"
 
           notes=$'Native AOT builds of Video Funnel (`vf`).\n\n'
           notes+=$'| Platform | Archive |\n| --- | --- |\n'
           notes+=$'| Linux x64 (glibc) | `vf-linux-x64.tar.gz` |\n'
           notes+=$'| Linux ARM64 (glibc) | `vf-linux-arm64.tar.gz` |\n'
+          notes+=$'| Android ARM64 (Termux / bionic) | `vf-linux-bionic-arm64.tar.gz` |\n'
+          notes+=$'| Android ARM64 APK | `vf-android-arm64.apk` |\n'
           notes+=$'| Alpine / musl x64 | `vf-linux-musl-x64.tar.gz` |\n'
           notes+=$'| Alpine / musl ARM64 | `vf-linux-musl-arm64.tar.gz` |\n'
           notes+=$'| Windows x64 | `vf-win-x64.zip` |\n'
