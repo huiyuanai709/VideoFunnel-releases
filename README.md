@@ -22,11 +22,15 @@
 | Linux ARM64 | [vf-linux-arm64.tar.gz](https://github.com/huiyuanai709/VideoFunnel-releases/releases/latest/download/vf-linux-arm64.tar.gz) |
 | Alpine x64 (musl) | [vf-linux-musl-x64.tar.gz](https://github.com/huiyuanai709/VideoFunnel-releases/releases/latest/download/vf-linux-musl-x64.tar.gz) |
 | Alpine ARM64 (musl) | [vf-linux-musl-arm64.tar.gz](https://github.com/huiyuanai709/VideoFunnel-releases/releases/latest/download/vf-linux-musl-arm64.tar.gz) |
+| Android ARM64 (Termux / bionic) | [vf-linux-bionic-arm64.tar.gz](https://github.com/huiyuanai709/VideoFunnel-releases/releases/latest/download/vf-linux-bionic-arm64.tar.gz) |
+| Android ARM64 APK | [vf-android-arm64.apk](https://github.com/huiyuanai709/VideoFunnel-releases/releases/latest/download/vf-android-arm64.apk) |
 | macOS Apple Silicon | [vf-osx-arm64.tar.gz](https://github.com/huiyuanai709/VideoFunnel-releases/releases/latest/download/vf-osx-arm64.tar.gz) |
 
-1. 解压得到 `vf.exe`（Windows）或 `vf`（macOS / Linux）
+1. 解压得到 `vf.exe`（Windows）或 `vf`（macOS / Linux / Android Termux）
 2. 双击运行，或在终端执行
 3. 浏览器打开提示的地址（默认 [http://127.0.0.1:8080](http://127.0.0.1:8080)）
+
+Android 手机也可以直接安装 `vf-android-arm64.apk`。Termux 使用 bionic 压缩包前先执行 `pkg install openssl`。
 
 程序可自动检查更新；也可在网页里打开「更新与开机自启」。
 
